@@ -13,7 +13,21 @@ from fastapi import FastAPI, HTTPException # Pozwala nam zwrócić określony ko
 from pydantic import BaseModel
 
 app = FastAPI()
-products = ["Milk", "Chocolate", "Chips"]
+products = []
+
+    
+class ProductCreate(BaseModel): # dane przesyłane przez klienta podczas tworzenia produktu
+    name: str # nazwa produktu
+    description: str # opis produktu
+    price: float # cena jednostkowa
+    quantity: int # ilość w magazynie
+    min_quantity: int # minimalny stan magazynowy
+    
+class Product(ProductCreate): # klasa product dziedzicząca po ProductCreate; dane wpisane przez użytkownika + identyfikator generowany przez backend
+    id: int
+
+
+# Dekorator @app.get() przypisuje bezpośrednio znajdującą się pod nim funkcję do określonej ŚCIEŻKI URL (np; / lub /products) i metody HTTP (POST,GET, itd) !!!!
 
 @app.get("/")
 def get_home():
@@ -28,32 +42,69 @@ def get_products():
 
 @app.get("/products/{product_id}")
 def get_single_product(product_id: int):
-    if (product_id < 0 or product_id >= len(products)):
+    product = next((p for p in products if p.id == product_id), None)
+    
+    if product is None:
         raise HTTPException(
             status_code=404,
-            detail="Product not found"
+            detail="Identificator not found"
         )
+    return product
+# Bez nawiasów klamrowych - w metodzie HTTP one informują FastAPI, że product_id jest dynamicznym elementem ścieżki; w funkcji python tworzy zbiór; set
     
-    return products[product_id] 
     
-
-class Product(BaseModel): # klasa product dziedzicząca po basemodel
-    name: str
+    
+    
+next_id = 1
     
 @app.post("/products", status_code=201)
-def add_product(product: Product):
-        products.append(product.name)
-        return products
+def add_product(productc: ProductCreate):
+    global next_id
+    product = Product(id=next_id, **productc.model_dump())
+    
+    products.append(product)
+    next_id += 1
+    return product
+    
+    
+ # FastAPI automatycznie pobiera dane klienta; productc
+ # potem product przypisuje mu identyfikator, a products.append dodaje go do listy
+ # productc ma obiekt, a ** w product rozpakowuje słownik jako argumenty nazwane np; {"name": "Apple", "description": "Test", price: 50, quantity: 3, min_quantity: 1} 
+ # model_dump; przekształca obiekt modelu w słownik Pythona
+ # odpowiednik,np; Product(id=next_id, name="Apple", description="..." itd)
+    
         
 @app.put("/products/{product_id}")
-def change_product(product_id: int, product:Product):
-    if product.name not in products:
+def change_product(product_id: int, product:ProductCreate):
+    existing_product = next((p for p in products if p.id == product_id), None)
+    
+    if existing_product is None:
         raise HTTPException(
             status_code=404,
             detail="Product not found"
         )
-    products[product_id] = product.name
-    return product
         
-# Bez nawiasów klamrowych - w metodzie HTTP one informują FastAPI, że product_id jest dynamicznym elementem ścieżki; w funkcji python tworzy zbiór; set
-# Dekorator @app.get() przypisuje bezpośrednio znajdującą się pod nim funkcję do określonej ŚCIEŻKI URL (np; / lub /products) i metody HTTP (POST,GET, itd) !!!!
+    existing_product.name = product.name
+    existing_product.description = product.description
+    existing_product.price = product.price
+    existing_product.quantity = product.quantity
+    existing_product.min_quantity = product.min_quantity
+    
+    return existing_product
+        
+        
+@app.delete("/products/{product_id}")
+def delete_product(product_id: int):
+        
+    existing_product = next((p for p in products if p.id == product_id), None)
+    
+    if existing_product is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+        
+    products.remove(existing_product)
+    return {"message": "Product deleted successfully"}
+
+
