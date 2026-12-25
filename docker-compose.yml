@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:17
+    container_name: stockify_db
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # BRAK SPACJI; JEDEN STRING, NIE PARĄ KLUCZ-WARTOŚĆ
+
+volumes:
+  postgres_data:
+
+  # Tutaj informujemy że Docker ma stworzyć nazwany wolumen, nie określamy ponownie ścieżki
+
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Image - gotowy szablon zawierający aplikację, jej zależności oraz środowisko potrzebne do jej uruchomienia (wykorzystujemy oficjalny obraz postgres)
+# Container - uruchomiona instancja obrazu; (podobne do klas i obiektów w OOP)
+
+#       ----> NP; Image: postgres:17; szablon => Kontener 1 (np; Stockify PostgreSQL) i Kontener 2 (np; inna baza PostgreSQL)
+# ! Z jednego obrazu możemy tworzyć wiele niezależnych kontenerów
+
+# Volume - umożliwia przechowywanie danych niezależnie od cyklu życia kontenera
+# Bez wolumenu usunięcie kontenera mogłoby spowodować utratę zapisanych produktów. Z wolumenem możemy usunąć kontener, utworzyć nowy i nadal korzystać z zapisanych danych
+#       ----> PostgreSQL (Kontener) <===> postgres_data (Trwały Wolumen)
+
+# Port Mapping - mapowanie portów; PostgreSQL domyślnie nasłuchuje na porcie 5432. Umożliwiamy backendowi komunikacje z bazą działającą wewnątrz kontenera
+#       ----> FastAPI (localhost:5432) <===> PostgreSQL (Port 5432; Docker Container)
+# Pierwszy port oznacza port hosta, drugi port kontenera. Adres 127.0.0.1 ogranicza dostęp do lokalnego komputera
+
+
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Docker Compose; pozwala nam definiować konfiguracje kontenerów w pliku YAML zamiast za każdym razem wpisywać długie polecenia w terminalu
+# services; Definicje usług
+# db; Nazwa usługi
+# image; Wykorzystywany obraz
+# container_name; Nazwa kontenera
+# ports; Mapowanie portów
+# environment; Zmienne środowiskowe
+# volumes; Montowanie wolumenów
+
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# W Docker Compose musimy wykonać dwie operacje; zadeklarować nazwany wolumen oraz zamontować go w kontenerze
+
+
