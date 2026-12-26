@@ -41,6 +41,7 @@ class ProductCreate(BaseModel): # dane przesyłane przez klienta podczas tworzen
 class Product(ProductCreate): # klasa product dziedzicząca po ProductCreate; dane wpisane przez użytkownika + identyfikator generowany przez backend
     id: int
 
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 # Dekorator @app.get() przypisuje bezpośrednio znajdującą się pod nim funkcję do określonej ŚCIEŻKI URL (np; / lub /products) i metody HTTP (POST,GET, itd) !!!!
 
@@ -50,13 +51,23 @@ def get_home():
         "name": "Stockify",
         "status": "running"
     }
-    
+
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 @app.get("/products")
 def get_products(db: Session = Depends(get_db)):
     query = select(ProductDB) # Wykorzystujemy model ProductDB z models.py (tabele)
     result = db.scalars(query)
     return result.all()
 
+# db: Session; Argument będący sesją SQLAlchemy
+# Depends(get_db); Automatyczne dostarczanie sesji
+# select(Book); Utworzenie zapytania SQL
+# db.scalars(query); Wykonanie zapytania i pobranie obiektów ORM
+# result.all(); Pobranie wszystkich wyników
+# SELECT * FROM products; odpowiednik SQL
+
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @app.get("/products/{product_id}")
 def get_single_product(product_id: int):
     product = next((p for p in products if p.id == product_id), None)
@@ -70,18 +81,26 @@ def get_single_product(product_id: int):
 # Bez nawiasów klamrowych - w metodzie HTTP one informują FastAPI, że product_id jest dynamicznym elementem ścieżki; w funkcji python tworzy zbiór; set
     
     
-    
-    
-next_id = 1
-    
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------    
+        
 @app.post("/products", status_code=201)
-def add_product(productc: ProductCreate):
-    global next_id
-    product = Product(id=next_id, **productc.model_dump())
-    
-    products.append(product)
-    next_id += 1
-    return product
+def add_product(productc: ProductCreate, db: Session = Depends(get_db)):
+    new_product = ProductDB(**productc.model_dump())
+
+    db.add(new_product)
+    db.commit()
+    db.refresh(new_product)
+
+    return new_product
+
+# db.add; rejestruje nowy obiekt w sesji - rekord nie jest trwale zapisany
+# db.commit; wykonuje potrzebne operacje SQL i zatwierdza operacje
+# db.refresh; ponownie odczytuje aktualne dane obiektu z bazy, w tym wygenerowany identyfikator
+
+
+
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
     
     
  # FastAPI automatycznie pobiera dane klienta; productc
