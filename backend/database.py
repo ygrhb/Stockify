@@ -26,3 +26,11 @@ class Base(DeclarativeBase):
     pass
 
 # database.py (odczyt zmiennych z .env) ===> URL.create() (Informacje potrzebne do połączenia) ===> Engine (Zarządzanie połączeniami) ===> PostgreSQL (localhost:5432)
+
+def get_db():
+    session = SessionLocal()
+
+    try:
+        yield session
+    finally:
+        session.close()

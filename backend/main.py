@@ -20,6 +20,13 @@ from pydantic import BaseModel, Field # Pydantic pozwala nam określić dodatkow
 # max_length; Maksymalna długość -> max_length=100
 # !!! Jeżeli dane nie spełniają ograniczeń, FastAPI automatycznie zwróci kod 422. Nie musimy pisać HTTPException ani if/else
 
+
+from fastapi import Depends
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from database import get_db
+from models import Product as ProductDB
+
 app = FastAPI()
 products = []
 
@@ -45,8 +52,10 @@ def get_home():
     }
     
 @app.get("/products")
-def get_products():
-    return products
+def get_products(db: Session = Depends(get_db)):
+    query = select(ProductDB) # Wykorzystujemy model ProductDB z models.py (tabele)
+    result = db.scalars(query)
+    return result.all()
 
 @app.get("/products/{product_id}")
 def get_single_product(product_id: int):
