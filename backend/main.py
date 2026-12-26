@@ -1,4 +1,3 @@
-from fastapi import FastAPI
 from fastapi import FastAPI, HTTPException # Pozwala nam zwrócić określony kod błędu HTTP wraz z komunikatem
 # 200 OK; Operacja zakończona pomyślnie
 # 201 Created; Utworzono zasób
@@ -10,34 +9,19 @@ from fastapi import FastAPI, HTTPException # Pozwala nam zwrócić określony ko
 # 422 Unprocessable Content; Dane nie spełniają wymagań (np: abc zamiast liczby gdy jest int w funkcji)
 # 500 Internal Server Error; Błąd serwera (np: Index Error)
 
-from pydantic import BaseModel, Field # Pydantic pozwala nam określić dodatkowe ograniczenia z funkcji Field
-# np; title: str = Field(min_length=1, max_length=100)
-# gt; Greater Than - większe niż -> gt=0
-# ge; Greater or Equal - większe lub równe -> ge=0
-# lt; Less than - mniejsze niż -> lt=100
-# le; Less or Equal - mniejsze lub równe -> le=100
-# min_length; Minimalna długość -> min_length=1
-# max_length; Maksymalna długość -> max_length=100
-# !!! Jeżeli dane nie spełniają ograniczeń, FastAPI automatycznie zwróci kod 422. Nie musimy pisać HTTPException ani if/else
+
 
 
 from fastapi import Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from database import get_db
-from models import Product as ProductDB
+from models import Product as ProductDB # modele ORM
+from schemas import ProductCreate, Product # nie definiujemy modeli Pydandic, tylko je importujemy 
 
 app = FastAPI()
     
-class ProductCreate(BaseModel): # dane przesyłane przez klienta podczas tworzenia produktu
-    name: str = Field(min_length=1, max_length=100) # nazwa produktu
-    description: str = Field(max_length=500) # opis produktu
-    price: float = Field(gt=0) # cena jednostkowa
-    quantity: int = Field(ge=0) # ilość w magazynie
-    min_quantity: int = Field(ge=0) # minimalny stan magazynowy
-    
-class Product(ProductCreate): # klasa product dziedzicząca po ProductCreate; dane wpisane przez użytkownika + identyfikator generowany przez backend
-    id: int
+
 
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
