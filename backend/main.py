@@ -28,8 +28,6 @@ from database import get_db
 from models import Product as ProductDB
 
 app = FastAPI()
-products = []
-
     
 class ProductCreate(BaseModel): # dane przesyłane przez klienta podczas tworzenia produktu
     name: str = Field(min_length=1, max_length=100) # nazwa produktu
@@ -133,9 +131,9 @@ def change_product(product_id: int, product:ProductCreate, db: Session = Depends
         
         
 @app.delete("/products/{product_id}")
-def delete_product(product_id: int):
+def delete_product(product_id: int, db: Session = Depends(get_db)):
         
-    existing_product = next((p for p in products if p.id == product_id), None)
+    existing_product = db.get(ProductDB, product_id)
     
     if existing_product is None:
         raise HTTPException(
@@ -143,7 +141,8 @@ def delete_product(product_id: int):
             detail="Product not found"
         )
         
-    products.remove(existing_product)
+    db.delete(existing_product)
+    db.commit()
     return {"message": "Product deleted successfully"}
 
 
