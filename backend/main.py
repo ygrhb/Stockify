@@ -69,14 +69,15 @@ def get_products(db: Session = Depends(get_db)):
 
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @app.get("/products/{product_id}")
-def get_single_product(product_id: int):
-    product = next((p for p in products if p.id == product_id), None)
-    
+def get_single_product(product_id: int, db: Session = Depends(get_db)):
+    product = db.get(ProductDB, product_id)
+
     if product is None:
         raise HTTPException(
             status_code=404,
-            detail="Identificator not found"
+            detail="Product not found"
         )
+
     return product
 # Bez nawiasów klamrowych - w metodzie HTTP one informują FastAPI, że product_id jest dynamicznym elementem ścieżki; w funkcji python tworzy zbiór; set
     
