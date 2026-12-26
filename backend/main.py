@@ -112,8 +112,8 @@ def add_product(productc: ProductCreate, db: Session = Depends(get_db)):
     
         
 @app.put("/products/{product_id}")
-def change_product(product_id: int, product:ProductCreate):
-    existing_product = next((p for p in products if p.id == product_id), None)
+def change_product(product_id: int, product:ProductCreate, db: Session = Depends(get_db)):
+    existing_product = db.get(ProductDB, product_id)
     
     if existing_product is None:
         raise HTTPException(
@@ -127,7 +127,9 @@ def change_product(product_id: int, product:ProductCreate):
     existing_product.quantity = product.quantity
     existing_product.min_quantity = product.min_quantity
     
-    return existing_product
+    db.commit()
+    db.refresh(existing_product)
+    return existing_product # Zwracamy produkt
         
         
 @app.delete("/products/{product_id}")
